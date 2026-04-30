@@ -11,7 +11,7 @@ def run_agent():
 
     lead_data = {"name": None, "email": None, "platform": None}
     collecting = False
-    step = 0   # 🔥 IMPORTANT: track progress
+    step = 0   # IMPORTANT: track progress
 
     while True:
         user_input = input("User: ").strip()
@@ -19,7 +19,7 @@ def run_agent():
         if user_input.lower() == "exit":
             break
 
-        # 🔥 STEP 1: LEAD COLLECTION HAS TOP PRIORITY
+        #  STEP 1: LEAD COLLECTION HAS TOP PRIORITY
         if collecting:
 
             if step == 0:
@@ -49,7 +49,7 @@ def run_agent():
                 lead_data = {"name": None, "email": None, "platform": None}
                 continue
 
-        # 🔥 STEP 2: NORMAL INTENT FLOW
+        # STEP 2: NORMAL INTENT FLOW
         intent = classify_intent(user_input)
 
         if intent == "greeting":

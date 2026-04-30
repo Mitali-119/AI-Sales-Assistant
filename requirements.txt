@@ -1,35 +1,18 @@
-# Conversational AI Agent Dependencies
-# Requirements: Python 3.9+
+# Core LangChain
+langchain==1.2.15
+langchain-community==0.4.1
+langchain-core==1.3.0
+langchain-text-splitters==1.1.2
 
-# Core LangChain packages
-langchain>=0.0.350
-langchain-community>=0.0.10
-langchain-openai>=0.0.2
+# Vector Store
+faiss-cpu==1.13.2
 
-# Vector storage and embeddings
-faiss-cpu>=1.7.4
-sentence-transformers>=2.2.2
+# Embeddings (runs locally, no API key needed)
+sentence-transformers==5.4.1
 
-# Text processing and tokenization
-tiktoken>=0.5.2
+# Google Gemini LLM
+google-generativeai==0.8.6
+google-genai==1.73.1
 
-# OpenAI (optional - set OPENAI_API_KEY environment variable)
-openai>=1.3.0
-
-# Machine learning and data processing
-numpy>=1.24.0
-torch>=2.0.0
-transformers>=4.30.0
-
-# Additional utilities
-python-dotenv>=1.0.0
-regex>=2023.0.0
-
-# Optional: For enhanced text processing
-nltk>=3.8.0
-spacy>=3.6.0
-
-# Development and testing (optional)
-pytest>=7.0.0
-black>=23.0.0
-flake8>=6.0.0
+# Environment variables
+python-dotenv==1.2.2

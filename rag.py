@@ -1,4 +1,13 @@
 #!/usr/bin/env python3
+import os
+import warnings
+import logging
+
+warnings.filterwarnings("ignore")
+logging.getLogger("sentence_transformers").setLevel(logging.ERROR)
+logging.getLogger("transformers").setLevel(logging.ERROR)
+logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
 """
 RAG Module using Gemini (Google GenAI SDK - Latest)
 
@@ -11,7 +20,6 @@ Only logic issues fixed:
   5. None-check on vector_store before similarity_search
 """
 
-import os
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -51,7 +59,7 @@ class KnowledgeRetriever:
 
         # Gemini SDK
         self.client = genai.Client(api_key=api_key)
-        self.model_name = "gemini-2.5-flash"
+        self.model_name = "models/gemini-flash-latest"
 
     # ---------------- Load Data ----------------
     def _load_data(self):

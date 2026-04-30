@@ -1,200 +1,149 @@
-# Social-to-Lead Agentic Workflow
+# Social-to-Lead Agentic Workflow — AutoStream AI Agent
 
-A conversational AI agent designed to convert social media interactions into qualified leads through intelligent conversation management and automated lead capture.
+An AI-powered conversational agent that converts social media conversations into qualified business leads for **AutoStream**, a SaaS platform for automated video editing.
 
-## Project Overview
-
-This project implements a sophisticated conversational AI system that can engage with potential customers, understand their intent, provide relevant product information, and systematically capture lead information. The system is specifically designed for AutoStream, a video streaming SaaS platform, but can be adapted for any product or service.
-
-## Features
-
-### Intent Detection
-- **Multi-intent Classification**: Automatically classifies user messages into greeting, product query, or high-intent categories
-- **Rule-based and LLM-based Hybrid Approach**: Combines fast keyword matching with nuanced LLM classification
-- **Context-aware Processing**: Maintains conversation context to improve accuracy over time
-
-### Retrieval-Augmented Generation (RAG)
-- **Knowledge Base Integration**: Leverages structured product documentation for accurate responses
-- **Vector-based Search**: Uses FAISS for efficient similarity search and retrieval
-- **LangChain Integration**: Built on industry-standard framework for RAG implementation
-- **Free Embedding Models**: Utilizes sentence-transformers for cost-effective deployment
-
-### Lead Capture
-- **Progressive Information Collection**: Systematically gathers name, email, and platform preferences
-- **State Management**: Maintains conversation state across multiple turns
-- **Automated Lead Logging**: Captures and stores lead information in JSON format
-- **Follow-up Generation**: Provides personalized follow-up recommendations
-
-## Architecture
-
-The system follows a modular architecture with clear separation of concerns. The core agent orchestrates three main components: intent classification for understanding user intentions, RAG system for knowledge retrieval and response generation, and lead capture tools for systematic information collection. The conversation flow is managed through a state machine that tracks user progress through the lead capture pipeline. Each module operates independently while sharing a common state dictionary, ensuring loose coupling and high maintainability. The RAG component uses FAISS for vector storage and HuggingFace embeddings for semantic search, while the intent classifier combines rule-based keyword matching with LLM-based classification for optimal accuracy. This architecture enables easy extension and modification of individual components without affecting the overall system functionality.
+---
 
 ## How to Run Locally
 
-### Prerequisites
-- Python 3.9 or higher
-- pip package manager
-
-### Installation
-
-1. Clone the repository:
+**1. Clone the repository**
 ```bash
-git clone <repository-url>
-cd Social-to-Lead Agentic Workflow_
+git clone https://github.com/your-username/your-repo-name.git
+cd your-repo-name
 ```
 
-2. Create and activate virtual environment:
+**2. Create and activate virtual environment**
 ```bash
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# Windows
+venv\Scripts\activate
+
+# Mac/Linux
+source venv/bin/activate
 ```
 
-3. Install dependencies:
+**3. Install dependencies**
 ```bash
 pip install -r requirements.txt
 ```
 
-4. Set up environment variables (optional, for OpenAI integration):
-```bash
-export OPENAI_API_KEY=your_openai_api_key_here
+**4. Set up environment variables**
+
+Create a `.env` file in the project root:
+```
+GOOGLE_API_KEY=your_gemini_api_key_here
 ```
 
-### Running the Application
-
-#### Basic CLI Mode
+**5. Run the agent**
 ```bash
 python app.py
 ```
 
-#### Interactive Mode (with additional commands)
-```bash
-python app.py --interactive
+---
+
+## Example Conversation
+```
+User: hi
+Agent: Hello! How can I help you today?
+
+User: What are your pricing plans?
+Agent: AutoStream offers two plans — Basic ($29/month) and Pro ($79/month)...
+
+User: I want to sign up for the Pro plan
+Agent: Great! Could you please tell me your name?
+
+User: Somya Shourya
+Agent: Nice to meet you! What is your email address?
+
+User: somya@gmail.com
+Agent: Which platform do you create content on?
+
+User: YouTube
+→ Lead captured successfully: Somya Shourya, somya@gmail.com, YouTube
 ```
 
-#### Alternative Entry Point
-```bash
-python main.py
-```
+---
 
-### Usage Examples
+## Architecture
 
-1. **Greeting Interaction**:
-```
-You: Hello
-Agent: Hello! I'm here to help you learn about AutoStream, our video streaming platform. What would you like to know?
-```
+### Why Google Gemini
+The agent uses **Gemini** via the Google GenAI SDK as the LLM. Gemini was chosen for its free tier availability and strong instruction-following — essential for a RAG pipeline where the model must answer strictly from retrieved context without hallucinating.
 
-2. **Product Query**:
-```
-You: What are your pricing plans?
-Agent: Great question! AutoStream offers two main pricing plans: Basic Plan at $29/month with 10 videos and 720p quality, and Pro Plan at $79/month with unlimited videos, 4K quality, and AI captions...
-```
+### How State is Managed
+State is managed using a Python dictionary that persists across conversation turns. The key field is `lead_stage`, which acts as a state machine:
 
-3. **Lead Capture Flow**:
-```
-You: I want to subscribe
-Agent: Great to hear you're interested in AutoStream! To get you started with the right plan, could you please tell me your name?
-You: John Doe
-Agent: Nice to meet you, John! Now, to send you more information about AutoStream, what's your email address?
-You: john@example.com
-Agent: Perfect! Thanks, John. One last question - which platform are you most interested in using AutoStream for?
-You: YouTube
-Agent: Excellent! I've captured your information, John. You'll receive details about AutoStream for YouTube at john@example.com shortly...
-```
+- `initial` → triggers lead capture flow
+- `collecting_name` → stores user's name
+- `collecting_email` → stores user's email
+- `collecting_platform` → stores platform, fires `mock_lead_capture()`
+- `complete` → lead successfully captured
 
-## WhatsApp Integration
+When `lead_stage` is in a collection stage, **intent classification is skipped entirely** — user replies are treated as direct answers, not new queries. This prevents inputs like "Somya" from being misclassified as product questions.
 
-The system can be integrated with WhatsApp using webhooks for automated customer engagement:
+### RAG Pipeline
+The knowledge base (`data/knowledge.md`) contains AutoStream's pricing, features, and policies. On startup:
+1. Text is split into chunks using `RecursiveCharacterTextSplitter`
+2. Chunks are embedded locally using **HuggingFace `all-MiniLM-L6-v2`** (no API key needed)
+3. Stored in a **FAISS** vector index
 
-### Webhook Setup
-1. **WhatsApp Business API**: Set up a WhatsApp Business account and obtain API credentials
-2. **Webhook Endpoint**: Deploy the agent as a web service (Flask/FastAPI) to receive webhook events
-3. **Message Processing**: Configure the webhook to process incoming messages through the agent
+On each product query, top-3 relevant chunks are retrieved and injected into a prompt sent to Gemini, which answers strictly from that context.
 
-### Implementation Architecture
-```
-WhatsApp Platform -> Webhook Endpoint -> Message Parser -> Agent -> Response Generator -> WhatsApp API
-```
+---
 
-### Key Components
-- **Webhook Receiver**: HTTP endpoint to receive WhatsApp messages
-- **Message Formatter**: Convert WhatsApp message format to agent input format
-- **Response Handler**: Format agent responses for WhatsApp delivery
-- **Session Management**: Maintain conversation state per WhatsApp user
+## WhatsApp Integration via Webhooks
 
-### Example Webhook Implementation
+To deploy this agent on WhatsApp:
+
+1. **Register** on Meta's WhatsApp Business API to get a phone number and access token
+2. **Create a webhook endpoint** using Flask or FastAPI that receives incoming messages:
+
 ```python
-from flask import Flask, request, jsonify
-from agent import process_message
-
-app = Flask(__name__)
-
-# Store conversation states per user
-user_states = {}
-
-@app.route('/webhook/whatsapp', methods=['POST'])
-def whatsapp_webhook():
+@app.route("/webhook", methods=["POST"])
+def webhook():
     data = request.json
-    user_id = data['from']  # WhatsApp user identifier
-    message = data['message']['text']
-    
-    # Get or create user state
-    state = user_states.get(user_id, {})
-    
-    # Process message
-    response, updated_state = process_message(message, state)
-    
-    # Store updated state
-    user_states[user_id] = updated_state
-    
-    # Send response via WhatsApp API
-    send_whatsapp_message(user_id, response)
-    
-    return jsonify({'status': 'success'})
+    phone = data["entry"][0]["changes"][0]["value"]["messages"][0]["from"]
+    message = data["entry"][0]["changes"][0]["value"]["messages"][0]["text"]["body"]
+
+    state = session_store.get(phone, {})
+    response, state = process_message(message, state)
+    session_store[phone] = state
+
+    send_whatsapp_message(phone, response)
+    return "OK", 200
 ```
 
-### Benefits
-- **24/7 Availability**: Automated responses at any time
-- **Scalable Engagement**: Handle multiple conversations simultaneously
-- **Lead Generation**: Automatic capture and qualification of leads
-- **Consistent Experience**: Standardized responses and information delivery
+3. **Store session state** per user phone number using Redis or a Python dict so the lead capture flow persists across messages
+4. **Deploy** the webhook to a public URL (Railway, Render, or ngrok for testing) and register it in the Meta Developer Console
 
-## File Structure
+---
+
+## Project Structure
 
 ```
-Social-to-Lead Agentic Workflow_/
-|
-|-- app.py                 # Main CLI application entry point
-|-- agent.py               # Core agent logic and conversation management
-|-- intent.py              # Intent classification system
-|-- rag.py                 # RAG implementation with FAISS
-|-- tools.py               # Lead capture and utility functions
-|-- main.py                # Alternative simple implementation
-|-- requirements.txt       # Project dependencies
-|-- data/
-|   |-- knowledge.md        # Product knowledge base
-|-- leads.json             # Captured leads storage (auto-generated)
+├── app.py              # Main entry point
+├── agent.py            # Core agent logic and state management
+├── intent.py           # Rule-based intent classifier
+├── rag.py              # RAG pipeline (FAISS + HuggingFace + Gemini)
+├── tools.py            # mock_lead_capture() tool
+├── data/
+│   └── knowledge.md    # Knowledge base (pricing, features, policies)
+├── .env                # API keys (not committed to Git)
+├── .gitignore
+├── requirements.txt
+└── README.md
 ```
 
-## Configuration
+---
 
-### Environment Variables
-- `OPENAI_API_KEY`: OpenAI API key for LLM integration (optional)
-- `KNOWLEDGE_BASE_PATH`: Path to knowledge base file (default: data/knowledge.md)
-- `LEADS_STORAGE_PATH`: Path for leads storage (default: leads.json)
+## Tech Stack
 
-### Customization
-- Update `data/knowledge.md` with your product information
-- Modify intent keywords in `intent.py` for specific use cases
-- Customize lead capture flow in `agent.py` as needed
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Implement changes with appropriate tests
-4. Submit a pull request with detailed description
-
-## License
-
-This project is licensed under the MIT License.
+| Component | Technology |
+|-----------|-----------|
+| Language | Python 3.9+ |
+| LLM | Gemini (Google GenAI) |
+| Embeddings | HuggingFace sentence-transformers (local) |
+| Vector Store | FAISS |
+| RAG Framework | LangChain |
+| Intent Detection | Rule-based (regex + keywords) |
+| State Management | Python dictionary (lead_stage state machine) |

@@ -146,7 +146,7 @@ def _handle_high_intent(user_input: str, state: dict) -> str:
             mock_lead_capture(state["name"], state["email"], state["platform"])
 
             return (
-                f"You're all set, {state['name']}! 🎉 "
+                f"You're all set, {state['name']}! "
                 f"We've captured your details and will reach out to {state['email']} "
                 f"with everything you need to get started on {state['platform']}. "
                 "Is there anything else you'd like to know about AutoStream?"
