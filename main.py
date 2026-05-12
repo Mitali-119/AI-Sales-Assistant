@@ -7,7 +7,7 @@ def mock_lead_capture(name, email, platform):
 
 
 def run_agent():
-    print("AutoStream Agent Started (type 'exit' to quit)\n")
+    print("AI Sales Assistant Started (type 'exit' to quit)\n")
 
     lead_data = {"name": None, "email": None, "platform": None}
     collecting = False
@@ -31,7 +31,7 @@ def run_agent():
             elif step == 1:
                 lead_data["email"] = user_input
                 step = 2
-                print("Agent: Which platform do you use?")
+                print("Agent: Which service or solution are you interested in?")
                 continue
 
             elif step == 2:

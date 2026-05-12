@@ -4,7 +4,7 @@ Intent Classification Module
 
 Classifies user messages into one of four intents:
   - greeting      : casual hello / hi / hey
-  - product_query : questions about pricing, features, policies
+  - product_query : questions about services, sales workflows, hackathon, features, policies
   - high_intent   : user is ready to buy / sign up
   - unknown       : anything else
 """
@@ -51,6 +51,26 @@ class IntentClassifier:
             "ready to start",
             "ready to buy",
             "ready to sign",
+            "i need a website",
+            "i need an app",
+            "i need hosting",
+            "i need software",
+            "i need a bot",
+            "i need a sales bot",
+            "i need a support bot",
+            "i need a customer care bot",
+            "i need an ai bot",
+            "i need automation",
+            "build website",
+            "build app",
+            "build bot",
+            "build sales bot",
+            "build ai bot",
+            "make website",
+            "make app",
+            "make bot",
+            "make sales bot",
+            "make ai bot",
         ]
 
         # ------------------------------------------------------------------ #
@@ -87,6 +107,8 @@ class IntentClassifier:
             "payment",
             "bill",
             "billing",
+            "quote",
+            "quotation",
             # plans
             "plan",
             "plans",
@@ -97,17 +119,68 @@ class IntentClassifier:
             # features
             "feature",
             "features",
-            "resolution",
-            "4k",
-            "720p",
-            "caption",
-            "captions",
-            "video",
-            "videos",
-            "edit",
-            "editing",
-            "autostream",
-            "unlimited",
+            "flowzint",
+            "website",
+            "web development",
+            "mobile app",
+            "app development",
+            "cloud",
+            "hosting",
+            "enterprise",
+            "software",
+            "ai bot",
+            "sales bot",
+            "support bot",
+            "customer care bot",
+            "automation",
+            "hackathon",
+            "credits",
+            "certificate",
+            "submission",
+            "winner",
+            "winners",
+            "prize",
+            "internship",
+            "team",
+            "teams",
+            "github",
+            "demo",
+            "deadline",
+            "duration",
+            "evaluation",
+            "evaluated",
+            "evaluate",
+            "criteria",
+            "documentation",
+            "architecture",
+            "service",
+            "services",
+            "business",
+            "startup",
+            "sales",
+            "lead",
+            "leads",
+            "qualified lead",
+            "qualification",
+            "qualify",
+            "lead scoring",
+            "follow up",
+            "follow-up",
+            "crm",
+            "objection",
+            "objections",
+            "conversion",
+            "convert",
+            "workflow",
+            "webhook",
+            "integration",
+            "integrate",
+            "industry",
+            "industries",
+            "use case",
+            "use cases",
+            "portfolio",
+            "resume",
             # policies
             "refund",
             "refunds",
@@ -130,6 +203,12 @@ class IntentClassifier:
             "include",
             "offer",
             "available",
+            "who are you",
+            "what do you do",
+            "can you do",
+            "help me",
+            "need",
+            "want",
         ]
 
     def classify_intent(self, user_message: str) -> str:
@@ -170,9 +249,12 @@ class IntentClassifier:
             entities["name"] = words[0].title()
 
         platforms = [
-            "youtube", "instagram", "twitter", "x",
-            "linkedin", "tiktok", "facebook", "twitch",
-            "snapchat", "pinterest", "threads"
+            "website", "web development", "website development",
+            "mobile app", "mobile app development", "app development",
+            "cloud hosting", "hosting",
+            "enterprise software", "software solution", "custom software",
+            "ai bot", "sales bot", "support bot", "customer care bot",
+            "automation", "ai automation", "smart ai solution",
         ]
         lower_msg = user_message.lower()
         for platform in platforms:

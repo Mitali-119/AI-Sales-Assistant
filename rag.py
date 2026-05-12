@@ -100,7 +100,8 @@ class KnowledgeRetriever:
             context = "\n\n".join([d.page_content for d in docs])
 
             prompt = f"""
-You are a support agent for AutoStream.
+You are an AI Sales Assistant.
+Use FlowZint service and hackathon information as the verified demo business data.
 Answer STRICTLY and ONLY from the context provided below.
 Do NOT add any information not present in the context.
 Do NOT make assumptions or use general knowledge.

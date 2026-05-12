@@ -19,8 +19,8 @@ def main():
     Returns:
         None
     """
-    print("=== AutoStream Conversational Agent ===")
-    print("Welcome! I'm here to help you learn about AutoStream, our video streaming platform.")
+    print("=== AI Sales Assistant ===")
+    print("Welcome! I can answer sales questions, recommend services, qualify leads, and capture follow-up details.")
     print("Type 'exit' or 'quit' to end the conversation.\n")
     
     # Initialize empty state for conversation memory
@@ -69,7 +69,7 @@ def run_interactive_mode():
     Returns:
         None
     """
-    print("=== AutoStream Agent - Interactive Mode ===")
+    print("=== AI Sales Assistant - Interactive Mode ===")
     print("Commands:")
     print("  'help' - Show available commands")
     print("  'state' - Show current conversation state")
@@ -89,7 +89,7 @@ def run_interactive_mode():
             print("  state - Show current conversation state")
             print("  clear - Reset conversation state")
             print("  exit - End conversation")
-            print("\nYou can also ask me about AutoStream's features, pricing, or how to get started!")
+            print("\nYou can also ask me about services, pricing, AI bots, sales workflows, hackathon details, or how to get started!")
             continue
         
         elif user_input.lower() == 'state':

@@ -10,41 +10,221 @@ Requirements: Python 3.9+
 
 from typing import Dict, List, Optional, Any, Tuple
 from datetime import datetime
+from email.message import EmailMessage
 import json
 import os
+import smtplib
+import ssl
 from pathlib import Path
 
+from dotenv import load_dotenv
 
-def mock_lead_capture(name: str, email: str, platform: str) -> None:
+
+PROJECT_DIR = Path(__file__).resolve().parent
+PARENT_DIR = PROJECT_DIR.parent
+
+load_dotenv(PROJECT_DIR / ".env")
+load_dotenv(PARENT_DIR / ".env")
+
+
+def mock_lead_capture(name: str, email: str, platform: str) -> Dict[str, Any]:
     """
     Mock lead capture function that prints and logs lead information.
     
     This function:
     - Prints the lead capture confirmation
-    - Logs the lead to leads.json file with timestamp
+    - Logs the qualified service lead to leads.json file with timestamp
     
     Args:
         name (str): Lead's name
         email (str): Lead's email address
-        platform (str): Platform where lead was captured
+        platform (str): Service or solution interest
         
     Returns:
-        None
+        Dict[str, Any]: Lead data with email delivery status
     """
     # Print confirmation message
     print(f"Lead captured successfully: {name}, {email}, {platform}")
     
+    email_result = send_service_details_email(name, email, platform)
+
     # Create lead data structure
     lead_data = {
         "name": name,
         "email": email,
         "platform": platform,
         "captured_at": datetime.now().isoformat(),
-        "status": "new"
+        "status": "new",
+        "email_delivery": email_result,
     }
     
     # Log to JSON file
     log_lead_to_json(lead_data)
+    return lead_data
+
+
+def send_service_details_email(name: str, email: str, platform: str) -> Dict[str, Any]:
+    """
+    Send service details to a captured lead using SMTP.
+
+    If SMTP is not configured, the email is saved to email_outbox.json so the
+    workflow remains demonstrable during local development and hackathon demos.
+    """
+    # Reload on every send so web_api.py picks up .env edits without stale values.
+    load_dotenv(PROJECT_DIR / ".env", override=True)
+    load_dotenv(PARENT_DIR / ".env", override=True)
+
+    subject = f"Your AI Sales Assistant inquiry: {platform}"
+    plain_body = build_service_email_text(name, platform)
+    html_body = build_service_email_html(name, platform)
+
+    smtp_host = os.getenv("SMTP_HOST", "").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_username = os.getenv("SMTP_USERNAME", "").strip()
+    smtp_password = os.getenv("SMTP_PASSWORD", "").strip()
+    smtp_from_email = os.getenv("SMTP_FROM_EMAIL", smtp_username).strip()
+    smtp_from_name = os.getenv("SMTP_FROM_NAME", "AI Sales Assistant").strip()
+
+    missing_config = not all([smtp_host, smtp_username, smtp_password, smtp_from_email])
+    if missing_config:
+        outbox_entry = {
+            "to": email,
+            "subject": subject,
+            "plain_body": plain_body,
+            "html_body": html_body,
+            "created_at": datetime.now().isoformat(),
+            "status": "queued_no_smtp_config",
+        }
+        append_json_record("email_outbox.json", outbox_entry)
+        print("SMTP is not configured. Email saved to email_outbox.json")
+        return {
+            "sent": False,
+            "status": "queued_no_smtp_config",
+            "message": "SMTP not configured; email saved to local outbox.",
+        }
+
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = f"{smtp_from_name} <{smtp_from_email}>"
+    message["To"] = email
+    message.set_content(plain_body)
+    message.add_alternative(html_body, subtype="html")
+
+    try:
+        context = ssl.create_default_context()
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
+            server.starttls(context=context)
+            server.login(smtp_username, smtp_password)
+            server.send_message(message)
+
+        return {
+            "sent": True,
+            "status": "sent",
+            "message": "Service details email sent successfully.",
+        }
+    except Exception as exc:
+        failed_entry = {
+            "to": email,
+            "subject": subject,
+            "plain_body": plain_body,
+            "html_body": html_body,
+            "created_at": datetime.now().isoformat(),
+            "status": "smtp_failed",
+            "error": str(exc),
+        }
+        append_json_record("email_outbox.json", failed_entry)
+        print(f"Email sending failed: {exc}")
+        return {
+            "sent": False,
+            "status": "smtp_failed",
+            "message": "Email sending failed; email saved to local outbox.",
+            "error": str(exc),
+        }
+
+
+def build_service_email_text(name: str, platform: str) -> str:
+    service_note = get_service_note(platform)
+    return f"""Hi {name},
+
+Thanks for your interest in {platform}.
+
+Here are the next-step details:
+
+1. We received your service interest and captured it as a qualified sales lead.
+2. A good next step is a short discovery call to understand your goals, timeline, and scope.
+3. Pricing depends on the exact requirements, integrations, and deployment needs.
+4. For this service, the recommended discovery focus is:
+   {service_note}
+
+What to prepare before follow-up:
+- Your business goal
+- Required features or workflow
+- Preferred timeline
+- Any existing website, app, CRM, WhatsApp, or email tools you want to connect
+
+Regards,
+AI Sales Assistant
+"""
+
+
+def build_service_email_html(name: str, platform: str) -> str:
+    service_note = get_service_note(platform)
+    return f"""\
+<html>
+  <body style="font-family: Arial, sans-serif; color: #18202f; line-height: 1.6;">
+    <h2>Thanks for your interest in {platform}</h2>
+    <p>Hi {name},</p>
+    <p>We received your service interest and captured it as a qualified sales lead.</p>
+    <h3>Next steps</h3>
+    <ul>
+      <li>Schedule a short discovery discussion.</li>
+      <li>Understand your business goal, timeline, and scope.</li>
+      <li>Prepare a relevant service recommendation or quote.</li>
+    </ul>
+    <h3>Recommended discovery focus</h3>
+    <p>{service_note}</p>
+    <h3>What to prepare</h3>
+    <ul>
+      <li>Your business goal</li>
+      <li>Required features or workflow</li>
+      <li>Preferred timeline</li>
+      <li>Existing website, app, CRM, WhatsApp, or email tools to connect</li>
+    </ul>
+    <p>Regards,<br />AI Sales Assistant</p>
+  </body>
+</html>
+"""
+
+
+def get_service_note(platform: str) -> str:
+    service = platform.lower()
+    if "website" in service or "web" in service:
+        return "Clarify pages, branding, content, lead forms, hosting, and launch timeline."
+    if "mobile" in service or "app" in service:
+        return "Clarify target users, app features, login needs, notifications, and platform support."
+    if "hosting" in service or "cloud" in service:
+        return "Clarify traffic needs, deployment stack, uptime expectations, and maintenance support."
+    if "enterprise" in service or "software" in service:
+        return "Clarify internal workflow, user roles, dashboards, reports, and integrations."
+    if "bot" in service or "automation" in service:
+        return "Clarify conversation goals, lead fields, integrations, escalation rules, and analytics."
+    return "Clarify goals, required features, target users, timeline, and success criteria."
+
+
+def append_json_record(path: str, record: Dict[str, Any]) -> None:
+    try:
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                records = json.load(f)
+        else:
+            records = []
+
+        records.append(record)
+
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(records, f, indent=2, ensure_ascii=False)
+    except Exception as exc:
+        print(f"Error writing {path}: {exc}")
 
 
 def log_lead_to_json(lead_data: Dict[str, Any]) -> None:
@@ -58,22 +238,9 @@ def log_lead_to_json(lead_data: Dict[str, Any]) -> None:
         None
     """
     leads_file = "leads.json"
-    
+
     try:
-        # Check if file exists and load existing data
-        if os.path.exists(leads_file):
-            with open(leads_file, 'r', encoding='utf-8') as f:
-                leads = json.load(f)
-        else:
-            leads = []
-        
-        # Add new lead
-        leads.append(lead_data)
-        
-        # Save back to file
-        with open(leads_file, 'w', encoding='utf-8') as f:
-            json.dump(leads, f, indent=2, ensure_ascii=False)
-        
+        append_json_record(leads_file, lead_data)
         print(f"Lead logged to {leads_file}")
         
     except Exception as e:
@@ -211,15 +378,19 @@ class LeadCaptureTool:
         actions = []
         
         # Basic follow-up actions
-        actions.append("Send welcome email with product information")
+        actions.append("Send welcome email with relevant service information")
         actions.append("Schedule follow-up call within 24 hours")
         
-        # Platform-specific actions
+        # Service-specific actions
         platform = lead_data.get("platform", "").lower()
-        if platform == "youtube":
-            actions.append("Share YouTube-specific features and benefits")
-        elif platform == "instagram":
-            actions.append("Highlight video editing and social media features")
+        if "website" in platform:
+            actions.append("Share website development discovery checklist")
+        elif "mobile" in platform or "app" in platform:
+            actions.append("Share mobile app requirement questions")
+        elif "hosting" in platform or "cloud" in platform:
+            actions.append("Share hosting and deployment requirement questions")
+        elif "bot" in platform or "automation" in platform:
+            actions.append("Share AI bot and automation workflow options")
         
         return actions
     
